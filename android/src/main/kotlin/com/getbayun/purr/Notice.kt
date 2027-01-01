@@ -106,8 +106,9 @@ internal object Notice {
         link: String,
     ): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        // With the action of the launcher, Android would only bring the app back as it was.
-        if (link.isNotEmpty()) intent.setAction(Intent.ACTION_VIEW).putExtra(NoticeTaps.LINK, link)
+        // Otherwise the same as from the launcher, or the app could get a second card in the recent apps.
+        intent.setPackage(null)
+        if (link.isNotEmpty()) intent.putExtra(NoticeTaps.LINK, link)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getActivity(context, 0, intent, flags)
     }
