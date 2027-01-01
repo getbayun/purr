@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: typos@1.53.0,zizmor@1.33.1
+      - name: Spelling
+        run: typos
+      - name: Workflow security
+        run: zizmor .github/workflows
+      - name: Shell scripts
+        run: shellcheck .github/*.sh
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: .github/install-flutter.sh
+      - name: Install packages
+        run: flutter pub get
+      - name: Formatting
+        run: dart format --output none --set-exit-if-changed .
+      - name: Analysis
+        run: flutter analyze --fatal-infos --fatal-warnings
