@@ -94,8 +94,7 @@ internal class TransferRun(
             }
 
             "show" -> {
-                nextNotice = call.arguments as String
-                showSoon()
+                showSoon(call.arguments as String)
                 result.success(null)
             }
 
@@ -111,14 +110,17 @@ internal class TransferRun(
     }
 
     /** Android drops updates that come too often, and the last one must not be lost. */
-    private fun showSoon() {
-        if (isStopped || isDismissed || handler.hasCallbacks(showNow)) return
-        handler.postDelayed(showNow, maxOf(0, shownAt + TIME_BETWEEN_MS - SystemClock.elapsedRealtime()))
+    private fun showSoon(notice: String) {
+        val isPlanned = nextNotice != null
+        nextNotice = notice
+        val wait = shownAt + TIME_BETWEEN_MS - SystemClock.elapsedRealtime()
+        if (!isPlanned) handler.postDelayed(showNow, maxOf(0, wait))
     }
 
     private val showNow =
         Runnable {
             val notice = nextNotice
+            nextNotice = null
             if (notice != null && !isStopped && !isDismissed) {
                 shownAt = SystemClock.elapsedRealtime()
                 show(Notice.build(context, notice))
