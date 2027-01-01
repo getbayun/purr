@@ -106,6 +106,9 @@ class TransferJob : JobService() {
                     .Builder(JOB_ID, ComponentName(context, TransferJob::class.java))
                     .setUserInitiated(true)
                     .setRequiredNetwork(network)
+                    // The shortest that Android allows. Some phones end the process each time the app
+                    // is closed, and the usual wait doubles with every one of them.
+                    .setBackoffCriteria(JobInfo.MIN_BACKOFF_MILLIS, JobInfo.BACKOFF_POLICY_LINEAR)
                     .setExtras(
                         PersistableBundle().apply {
                             putLong(ENTRY_POINT, call.argument<Number>(ENTRY_POINT)!!.toLong())
