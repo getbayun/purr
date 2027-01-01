@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/// Notifications with progress for downloads and uploads.
-///
-/// There is nothing to use yet. The plan is in the README.
+/// Runs one long transfer on Android, also when the app is closed, with one
+/// notification that shows its progress.
 library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ui';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+part 'src/notice.dart';
+part 'src/purr.dart';
+part 'src/transfer.dart';

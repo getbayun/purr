@@ -6,7 +6,7 @@
 
 Notifications with progress for downloads and uploads in Flutter, also when the app is closed.
 
-> **Status: the plan is ready, the code isn't.** There is nothing to install yet.
+> **Status: a trial.** The smallest version works in tests, and is being checked on real devices. There is nothing to install yet.
 
 A cat purrs when all is well. A transfer in the background should be like that: you can check on it at a glance, and it doesn't ask for attention.
 
@@ -14,7 +14,33 @@ A cat purrs when all is well. A transfer in the background should be like that: 
 
 On Android 14 and newer, a long download that a person starts has to show a notification, and that notification belongs to the download. Packages that draw notifications usually post them on their own. Packages that download show one of their own, with few things to change. Together they give two notifications for one download.
 
-purr prepares a notification that the download itself can own.
+purr turns it around. It runs one long task with one notification, and the code that downloads is yours, in Dart. The task goes on when the app is closed.
+
+## How it looks in code
+
+```dart
+@pragma('vm:entry-point')
+void download() => runTransfer((transfer) async {
+  for (var page = 1; page <= 40; page++) {
+    if (transfer.isStopped) return null;
+    await fetchPage(page); // yours
+    await transfer.show(TransferNotice(
+      title: 'A book',
+      text: '$page of 40 pages',
+      progress: page / 40,
+    ));
+  }
+  return const TransferNotice(title: 'A book', text: 'Ready');
+});
+
+await Purr.start(
+  download,
+  notice: const TransferNotice(title: 'A book'),
+  channelName: 'Downloads',
+);
+```
+
+The [example](example) has the rest: buttons, several files at once and trying again.
 
 ## Planned for Android
 
@@ -22,15 +48,23 @@ purr prepares a notification that the download itself can own.
 - a [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update) where the phone allows it, and an ordinary notification with a progress bar everywhere else
 - buttons such as Pause and Cancel that also work when the app is closed
 - states: running, paused with a reason, finished, failed
-- a notification that someone swiped away doesn't come back
+- a notification that someone swiped away doesn't come back while the task runs
 
 Every text comes from your app, so it can be in any language.
+
+## Limits
+
+- Android 14 or newer. Older versions come later.
+- One transfer at a time. Your function can download as many files as it wants.
+- It has to start while the app is on the screen. That is a rule of Android.
+- When the network goes away, Android stops the task and calls your function again later. It has to go on from the files that are already there.
+- Every start of the task needs a notification, also after someone swiped it away. Some phones end the app when it is closed, and then the task starts again.
 
 iOS comes later. Since iOS 26 the system has [tasks of a similar kind](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) and shows their progress by itself.
 
 ## What it won't do
 
-purr doesn't keep a queue and doesn't decide what to download. It is made for [Bayun](https://github.com/getbayun/bayun), but knows nothing about it, and any app can use it.
+purr doesn't download anything by itself and doesn't keep a queue. It is made for [Bayun](https://github.com/getbayun/bayun), but knows nothing about it, and any app can use it.
 
 ## Contributing
 
