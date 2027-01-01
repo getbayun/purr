@@ -21,6 +21,8 @@ android {
         warningsAsErrors = true
         // Flutter chooses these versions.
         disable += listOf("AndroidGradlePluginVersion", "GradleDependency")
+        // It wants a library from AndroidX for one call.
+        disable += "UseKtx"
     }
 }
 
