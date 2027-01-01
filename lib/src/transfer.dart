@@ -40,6 +40,11 @@ abstract interface class Transfer {
   /// The [TransferAction.id] of every button that someone presses.
   Stream<String> get actions;
 
+  /// Says that the transfer goes on over another network, for example mobile
+  /// data instead of Wi-Fi. Connections from before can be dead without an
+  /// error, so the function should open them again.
+  Stream<void> get networkChanges;
+
   /// Completes when the transfer has to stop. The function should save what it
   /// has and end at once. The system decides how long it waits: on Android 3
   /// seconds.
@@ -56,6 +61,7 @@ abstract interface class Transfer {
 /// A transfer that the system runs, heard through a channel.
 class _ChannelTransfer implements Transfer {
   final _actions = StreamController<String>();
+  final _networkChanges = StreamController<void>.broadcast();
   final _stopped = Completer<StopReason>();
 
   @override
@@ -66,6 +72,9 @@ class _ChannelTransfer implements Transfer {
 
   @override
   Stream<String> get actions => _actions.stream;
+
+  @override
+  Stream<void> get networkChanges => _networkChanges.stream;
 
   @override
   Future<StopReason> get stopped => _stopped.future;
@@ -93,6 +102,8 @@ class _ChannelTransfer implements Transfer {
     switch (call.method) {
       case 'action':
         _actions.add(call.arguments as String);
+      case 'network':
+        _networkChanges.add(null);
       case 'stop' when !isStopped:
         _stopped.complete(StopReason.values.byName(call.arguments as String));
     }

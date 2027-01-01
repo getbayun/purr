@@ -75,6 +75,8 @@ internal class TransferRun(
 
     fun press(action: String) = tell("action", action)
 
+    fun changeNetwork() = tell("network", null)
+
     /** Calls [then] once the function of the app ended or ran out of time. */
     fun whenGone(then: () -> Unit) {
         whenGone += then

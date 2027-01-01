@@ -10,6 +10,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
@@ -25,6 +26,7 @@ import org.json.JSONObject
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class TransferJob : JobService() {
     private var run: TransferRun? = null
+    private var network: Network? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
         val notice = params.extras.getString(NOTICE)!!
@@ -35,6 +37,7 @@ class TransferJob : JobService() {
                 end = { status, last -> finish(params, status, last) },
             )
         this.run = run
+        network = params.network
         // Android wants it within 10 seconds, so it doesn't wait for Dart.
         show(params, Notice.build(this, notice))
         TransferStates.change(this, TransferStates.RUNNING)
@@ -61,6 +64,15 @@ class TransferJob : JobService() {
             TransferStates.change(this, if (comesBack) TransferStates.WAITING else TransferStates.STOPPED, reason)
         }
         return comesBack
+    }
+
+    /** The task goes on, but connections of the network before are often dead without an error. */
+    override fun onNetworkChanged(params: JobParameters) {
+        // Android also calls this for the same network, or for none just before it stops the task.
+        val now = params.network
+        if (now == null || now == network) return
+        network = now
+        run?.changeNetwork()
     }
 
     private fun show(
