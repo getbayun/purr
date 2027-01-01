@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `Purr.start` starts a transfer again at once when Android makes it wait after it has stopped it.
+- A notification can have a `link`, and `Purr.taps` tells the app which one someone tapped.
+- The notification of a paused transfer stays after a tap.
+- `Purr.stop` also ends a paused transfer and takes its notification away.
 - The work says how it ended: finished, paused, failed or cancelled.
 - The app can follow the state and the progress, also of a transfer that ended while it was closed.
 - A transfer has an id, and hears why it has to stop.

@@ -37,6 +37,7 @@ internal object Notice {
         context: Context,
         json: String,
         isRunning: Boolean = true,
+        isPaused: Boolean = false,
     ): Notification {
         val notice = JSONObject(json)
         val builder =
@@ -44,10 +45,11 @@ internal object Notice {
                 .setSmallIcon(icon(context, notice.optString("icon"), isRunning))
                 .setContentTitle(notice.getString("title"))
                 .setContentText(notice.optString("text"))
-                .setContentIntent(openApp(context))
+                .setContentIntent(openApp(context, notice.optString("link")))
                 .setOnlyAlertOnce(true)
                 .setShowWhen(!isRunning)
-                .setAutoCancel(!isRunning)
+                // A paused one isn't done, so it stays also after a tap.
+                .setAutoCancel(!isRunning && !isPaused)
         if (isRunning) addProgress(context, builder, notice)
         return builder.build()
     }
@@ -99,9 +101,16 @@ internal object Notice {
         }
     }
 
-    private fun openApp(context: Context): PendingIntent? {
+    private fun openApp(
+        context: Context,
+        link: String,
+    ): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        // Otherwise the same as from the launcher, or the app could get a second card in the recent apps.
+        intent.setPackage(null)
+        if (link.isNotEmpty()) intent.putExtra(NoticeTaps.LINK, link)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getActivity(context, 0, intent, flags)
     }
 
     private fun tell(

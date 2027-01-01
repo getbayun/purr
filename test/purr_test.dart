@@ -34,12 +34,13 @@ void main() {
       });
       final result = await Purr.start(
         work,
-        notice: const TransferNotice(
+        notice: TransferNotice(
           title: 'Book',
           text: '1 of 4',
           progress: .25,
-          actions: [TransferAction('pause', 'Pause')],
-          android: AndroidNotice(shortText: '1/4'),
+          actions: const [TransferAction('pause', 'Pause')],
+          link: Uri(path: '/downloads'),
+          android: const AndroidNotice(shortText: '1/4'),
         ),
         id: 'book',
         android: android,
@@ -56,6 +57,7 @@ void main() {
         'title': 'Book',
         'text': '1 of 4',
         'progress': .25,
+        'link': '/downloads',
         'shortText': '1/4',
         'icon': '',
         'isLive': true,
@@ -134,6 +136,18 @@ void main() {
       expect(answer.hasActions, true);
       expect(answer.resumesItself, false);
     });
+  });
+
+  test('taps tell the link of the notification', () async {
+    messenger
+      ..setMockMethodCallHandler(app, (_) async => {'isSupported': true})
+      ..setMockStreamHandler(
+        const EventChannel('com.getbayun.purr/taps'),
+        MockStreamHandler.inline(
+          onListen: (_, events) => events.success('/downloads'),
+        ),
+      );
+    expect(await Purr.taps.first, Uri(path: '/downloads'));
   });
 
   group('runTransfer', () {

@@ -114,7 +114,9 @@ internal class TransferRun(
     ) {
         val wasStopped = isStopped
         destroy()
-        if (!wasStopped) end(status, last?.let { Notice.build(context, it, isRunning = false) })
+        if (wasStopped) return
+        val isPaused = status == TransferStates.PAUSED
+        end(status, last?.let { Notice.build(context, it, isRunning = false, isPaused = isPaused) })
     }
 
     private fun tell(

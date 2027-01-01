@@ -34,6 +34,10 @@ abstract final class Purr {
     'com.getbayun.purr/states',
   ).receiveBroadcastStream();
 
+  static final Stream<Object?> _taps = const EventChannel(
+    'com.getbayun.purr/taps',
+  ).receiveBroadcastStream();
+
   /// Starts [entryPoint] in the background.
   ///
   /// It has to be a function at the top level with
@@ -44,6 +48,9 @@ abstract final class Purr {
   ///
   /// [id] is the app's own name for the transfer. There is one at a time for
   /// now, whatever its id.
+  ///
+  /// Android waits longer after every time that it has stopped a transfer. One
+  /// that waits like that, with [StopReason.system], starts again at once.
   ///
   /// [notice] is shown until the first [Transfer.show].
   static Future<StartResult> start(
@@ -77,7 +84,8 @@ abstract final class Purr {
 
   /// Stops the transfer [id], which hears of it in [Transfer.stopped].
   ///
-  /// Completes when it has ended, so its files can be deleted then.
+  /// Completes when it has ended, so its files can be deleted then. Ends also a
+  /// paused one, and takes its notification away.
   static Future<void> stop(String id) => _ask<void>('stop', id);
 
   /// The last transfer, also one that ended while the app was closed. `null`
@@ -98,6 +106,17 @@ abstract final class Purr {
     final now = await state();
     if (now != null && !listener.isClosed) listener.add(now);
   }, isBroadcast: true);
+
+  /// The [TransferNotice.link] of every notification that someone taps, also of
+  /// the one that started the app. Listen to it in one place.
+  static Stream<Uri> get taps => Stream.multi((listener) async {
+    if (!(await support()).isSupported || listener.isClosed) return;
+    final taps = _taps.listen(
+      (link) => listener.add(Uri.parse(link! as String)),
+      onError: listener.addError,
+    );
+    listener.onCancel = taps.cancel;
+  });
 
   /// What this system can do.
   static Future<TransferSupport> support() async {

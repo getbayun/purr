@@ -24,6 +24,7 @@ class TransferNotice {
     this.text = '',
     this.progress,
     this.actions = const [],
+    this.link,
     this.android = const AndroidNotice(),
   }) : assert(
          progress == null || (progress >= 0 && progress <= 1),
@@ -43,6 +44,11 @@ class TransferNotice {
   /// most.
   final List<TransferAction> actions;
 
+  /// What a tap is about, such as `/downloads`. The app gets it from
+  /// [Purr.taps] and opens the right place. Without it the app opens where it
+  /// was.
+  final Uri? link;
+
   /// What only Android has.
   final AndroidNotice android;
 
@@ -50,6 +56,7 @@ class TransferNotice {
     'title': title,
     'text': text,
     'progress': progress,
+    'link': '${link ?? ''}',
     'shortText': android.shortText,
     'icon': android.icon ?? '',
     'isLive': android.isLive,
