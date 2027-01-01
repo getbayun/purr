@@ -2,7 +2,6 @@
 
 package com.getbayun.purr
 
-import android.annotation.TargetApi
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.job.JobInfo
@@ -15,13 +14,14 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodCall
 
 /**
  * The one long task, which owns the one notification. Android starts it again with the same
  * extras after the network was gone or the process died.
  */
-@TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class TransferJob : JobService() {
     private var run: TransferRun? = null
 

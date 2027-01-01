@@ -62,12 +62,17 @@ jobs:
       - name: Build
         working-directory: example
         run: flutter build apk --release
-      # After the build, which makes gradlew.
-      - name: Android Lint
-        working-directory: example/android
-        run: ./gradlew :purr:lintRelease
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: example
           path: example/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
+      # After the build, which makes gradlew.
+      - name: Android Lint
+        working-directory: example/android
+        run: |
+          ./gradlew :purr:lintRelease || {
+            # Gradle itself shows only the first mistake.
+            cat ../build/purr/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt
+            exit 1
+          }
