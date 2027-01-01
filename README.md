@@ -6,7 +6,7 @@
 
 Notifications with progress for downloads and uploads in Flutter, also when the app is closed.
 
-> **Status: an early version.** It works on a tablet with Android 17. We haven't tried other devices yet, and the API can still change.
+> **Status: an early version.** It works on a tablet and a phone with Android 17, both with HyperOS. We haven't tried other devices yet, and the API can still change.
 
 A cat purrs when all is well. A transfer in the background should be like that: you can check on it at a glance, and it doesn't ask for attention.
 
@@ -19,7 +19,7 @@ purr turns it around. It runs one long task with one notification, and the code 
 ## Install
 
 ```sh
-flutter pub add purr:^0.1.0-dev.1
+flutter pub add purr:^0.1.0-dev.2
 ```
 
 It needs Android 14 or newer. On older versions `Purr.start` answers `StartResult.unsupported`, so an app for both needs another way there. The permissions are in the manifest of purr, but your app has to ask for `POST_NOTIFICATIONS`. Without it a transfer runs, but nobody sees its notification.
