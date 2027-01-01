@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-dev.1
+
+An early version to try out. The API can still change.
 
 - `Purr.start` starts a transfer again at once when Android makes it wait after it has stopped it.
 - A notification can have a `link`, and `Purr.taps` tells the app which one someone tapped.
