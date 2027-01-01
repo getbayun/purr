@@ -2,5 +2,9 @@
 
 ## Unreleased
 
+- The work says how it ended: finished, paused, failed or cancelled.
+- The app can follow the state and the progress, also of a transfer that ended while it was closed.
+- A transfer has an id, and hears why it has to stop.
+- `Purr.support()` says what the system can do, and the settings of Android have classes of their own.
 - The smallest version for Android 14 and newer: one transfer, one notification, buttons, and a Live Update from Android 16.
 - An example that downloads made-up pages.

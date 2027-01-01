@@ -15,9 +15,10 @@ void main() {
   const app = MethodChannel('com.getbayun.purr/app');
   const transferChannel = MethodChannel('com.getbayun.purr/transfer');
   const notice = TransferNotice(title: 'Book');
+  const android = AndroidOptions(channelName: 'Downloads');
 
   /// What Android does when it tells the transfer something.
-  Future<void> tell(String method, [String? argument]) =>
+  Future<void> tell(String method, String argument) =>
       messenger.handlePlatformMessage(
         transferChannel.name,
         transferChannel.codec.encodeMethodCall(MethodCall(method, argument)),
@@ -38,20 +39,24 @@ void main() {
           text: '1 of 4',
           progress: .25,
           actions: [TransferAction('pause', 'Pause')],
+          android: AndroidNotice(shortText: '1/4'),
         ),
-        channelName: 'Downloads',
+        id: 'book',
+        android: android,
         input: 'x',
         isWifiOnly: true,
       );
       expect(result, StartResult.started);
       expect(sent['entryPoint'], isNonZero);
+      expect(sent['id'], 'book');
+      expect(sent['channelName'], 'Downloads');
       expect(sent['input'], 'x');
       expect(sent['isWifiOnly'], true);
       expect(jsonDecode(sent['notice']! as String), {
         'title': 'Book',
         'text': '1 of 4',
         'progress': .25,
-        'shortText': null,
+        'shortText': '1/4',
         'icon': '',
         'isLive': true,
         'actions': [
@@ -63,7 +68,7 @@ void main() {
     test('refuses a function that Android could not find', () {
       void local() {}
       expect(
-        () => Purr.start(local, notice: notice, channelName: 'Downloads'),
+        () => Purr.start(local, id: 'book', notice: notice, android: android),
         throwsArgumentError,
       );
     });
@@ -71,10 +76,63 @@ void main() {
     test('says when the platform is not supported', () async {
       messenger.setMockMethodCallHandler(app, null);
       expect(
-        await Purr.start(work, notice: notice, channelName: 'Downloads'),
+        await Purr.start(work, id: 'book', notice: notice, android: android),
         StartResult.unsupported,
       );
-      expect(await Purr.isRunning(), false);
+      expect(await Purr.state(), isNull);
+      expect((await Purr.support()).isSupported, false);
+      final listening = Purr.states.listen(
+        (_) => fail('there is nothing to tell'),
+      );
+      await pumpEventQueue();
+      await listening.cancel();
+    });
+  });
+
+  group('states', () {
+    const events = EventChannel('com.getbayun.purr/states');
+    const support = {'isSupported': true, 'hasActions': true};
+
+    test('begin with the saved one and go on with the changes', () async {
+      late MockStreamHandlerEventSink sink;
+      messenger
+        ..setMockMethodCallHandler(
+          app,
+          (call) async => switch (call.method) {
+            'support' => support,
+            'state' =>
+              '{"id":"book","status":"waiting","progress":0.5,'
+                  '"reason":"network"}',
+            _ => null,
+          },
+        )
+        ..setMockStreamHandler(
+          events,
+          MockStreamHandler.inline(onListen: (_, events) => sink = events),
+        );
+      final seen = <TransferState>[];
+      final listening = Purr.states.listen(seen.add);
+      await pumpEventQueue();
+      sink.success('{"id":"book","status":"running","progress":1}');
+      await pumpEventQueue();
+      await listening.cancel();
+      expect(seen, const [
+        TransferState(
+          id: 'book',
+          status: TransferStatus.waiting,
+          progress: .5,
+          reason: StopReason.network,
+        ),
+        TransferState(id: 'book', status: TransferStatus.running, progress: 1),
+      ]);
+      expect(seen.every((state) => state.isActive), true);
+    });
+
+    test('say only what the system can do', () async {
+      messenger.setMockMethodCallHandler(app, (_) async => support);
+      final answer = await Purr.support();
+      expect(answer.hasActions, true);
+      expect(answer.resumesItself, false);
     });
   });
 
@@ -84,18 +142,22 @@ void main() {
       calls = [];
       messenger.setMockMethodCallHandler(transferChannel, (call) async {
         calls.add(call);
-        return call.method == 'ready' ? 'input' : null;
+        return call.method == 'ready' ? {'id': 'book', 'input': 'input'} : null;
       });
     });
 
     test('ends with the notification that the work returns', () async {
       await runTransfer((transfer) async {
+        expect(transfer.id, 'book');
         expect(transfer.input, 'input');
         await transfer.show(notice);
-        return const TransferNotice(title: 'Ready');
+        return const TransferResult.finished(TransferNotice(title: 'Ready'));
       });
       expect(calls.map((call) => call.method), ['ready', 'show', 'finish']);
-      expect(calls.last.arguments, contains('Ready'));
+      expect(calls.last.arguments, {
+        'status': 'finished',
+        'notice': contains('Ready'),
+      });
     });
 
     test('ends the task also after an error', () async {
@@ -104,7 +166,7 @@ void main() {
         throwsFormatException,
       );
       expect(calls.last.method, 'finish');
-      expect(calls.last.arguments, isNull);
+      expect(calls.last.arguments, {'status': 'failed', 'notice': null});
     });
 
     test('hears buttons and the end', () async {
@@ -113,11 +175,11 @@ void main() {
         await tell('action', 'pause');
         expect(await transfer.actions.first, 'pause');
         expect(transfer.isStopped, false);
-        await tell('stop');
-        await tell('stop');
-        await transfer.stopped;
+        await tell('stop', 'network');
+        await tell('stop', 'app');
+        expect(await transfer.stopped, StopReason.network);
         expect(transfer.isStopped, true);
-        return null;
+        return const TransferResult.paused();
       });
     });
   });

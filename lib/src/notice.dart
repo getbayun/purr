@@ -23,16 +23,14 @@ class TransferNotice {
     required this.title,
     this.text = '',
     this.progress,
-    this.shortText,
     this.actions = const [],
-    this.icon,
-    this.isLive = true,
+    this.android = const AndroidNotice(),
   }) : assert(
          progress == null || (progress >= 0 && progress <= 1),
          'progress is from 0 to 1',
        );
 
-  /// The first line. A Live Update needs one.
+  /// The first line.
   final String title;
 
   /// The second line, such as "12 of 40 pages".
@@ -41,12 +39,35 @@ class TransferNotice {
   /// From 0 to 1. Without it the bar moves, but shows no value.
   final double? progress;
 
+  /// The buttons, where [TransferSupport.hasActions]. Android shows three at
+  /// most.
+  final List<TransferAction> actions;
+
+  /// What only Android has.
+  final AndroidNotice android;
+
+  String _toJson() => jsonEncode({
+    'title': title,
+    'text': text,
+    'progress': progress,
+    'shortText': android.shortText,
+    'icon': android.icon ?? '',
+    'isLive': android.isLive,
+    'actions': [
+      for (final action in actions) {'id': action.id, 'label': action.label},
+    ],
+  });
+}
+
+/// The part of a [TransferNotice] that only Android has.
+@immutable
+class AndroidNotice {
+  /// Creates the part for Android.
+  const new({this.shortText, this.icon, this.isLive = true});
+
   /// For the status bar, when this is a Live Update. Shorter than 7 characters
   /// always fits.
   final String? shortText;
-
-  /// The buttons. Android shows three at most.
-  final List<TransferAction> actions;
 
   /// The name of a drawable of the app, in one colour.
   final String? icon;
@@ -54,16 +75,4 @@ class TransferNotice {
   /// Whether to ask for a Live Update. It is meant for something that a person
   /// started and wants to follow.
   final bool isLive;
-
-  String _toJson() => jsonEncode({
-    'title': title,
-    'text': text,
-    'progress': progress,
-    'shortText': shortText,
-    'icon': icon ?? '',
-    'isLive': isLive,
-    'actions': [
-      for (final action in actions) {'id': action.id, 'label': action.label},
-    ],
-  });
 }

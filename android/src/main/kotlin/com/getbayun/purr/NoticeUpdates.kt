@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Handler
 import android.os.SystemClock
+import org.json.JSONObject
 
 /** Decides when a new state of the transfer reaches the notification. */
 internal class NoticeUpdates(
@@ -22,6 +23,7 @@ internal class NoticeUpdates(
     fun showSoon(notice: String) {
         val isPlanned = next != null
         next = notice
+        TransferStates.progress(context, JSONObject(notice).optDouble("progress").takeUnless(Double::isNaN))
         val wait = shownAt + TIME_BETWEEN_MS - SystemClock.elapsedRealtime()
         if (!isPlanned) handler.postDelayed(::showNow, maxOf(0, wait))
     }
@@ -34,10 +36,11 @@ internal class NoticeUpdates(
     private fun showNow() {
         val notice = next
         next = null
-        if (notice != null && isVisible()) {
-            shownAt = SystemClock.elapsedRealtime()
-            show(Notice.build(context, notice))
-        }
+        if (notice == null) return
+        shownAt = SystemClock.elapsedRealtime()
+        // The app wants to know it also when nobody wants the notification.
+        TransferStates.tell()
+        if (isVisible()) show(Notice.build(context, notice))
     }
 
     /**

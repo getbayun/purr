@@ -2,38 +2,99 @@
 
 part of '../purr.dart';
 
-const _transfer = MethodChannel('com.getbayun.purr/transfer');
+const _channel = MethodChannel('com.getbayun.purr/transfer');
+
+/// How the work of a transfer ended.
+///
+/// The `notice` of a result takes the place of the one with the progress.
+/// Without it the notification goes away.
+@immutable
+class TransferResult {
+  /// Everything is done.
+  const new finished([this.notice]) : status = TransferStatus.finished;
+
+  /// A person wants to go on later. The app starts it again then.
+  const new paused([this.notice]) : status = TransferStatus.paused;
+
+  /// It can't go on.
+  const new failed([this.notice]) : status = TransferStatus.failed;
+
+  /// A person doesn't want it any more.
+  const new cancelled() : status = TransferStatus.stopped, notice = null;
+
+  /// What [Purr.state] says from now on.
+  final TransferStatus status;
+
+  /// What stays in the notifications.
+  final TransferNotice? notice;
+}
 
 /// The transfer, seen from the function that does the work.
-class Transfer {
-  new _();
-
-  final _actions = StreamController<String>();
-  final _stopped = Completer<void>();
+abstract interface class Transfer {
+  /// What the app gave to [Purr.start].
+  String get id;
 
   /// What the app gave to [Purr.start].
-  late final String input;
+  String get input;
 
   /// The [TransferAction.id] of every button that someone presses.
+  Stream<String> get actions;
+
+  /// Completes when the transfer has to stop. The function should save what it
+  /// has and end at once. The system decides how long it waits: on Android 3
+  /// seconds.
+  Future<StopReason> get stopped;
+
+  /// Whether [stopped] has completed.
+  bool get isStopped;
+
+  /// Changes the notification and the state that the app sees. It can be called
+  /// often: about two changes a second get through, and always the last one.
+  Future<void> show(TransferNotice notice);
+}
+
+/// A transfer that the system runs, heard through a channel.
+class _ChannelTransfer implements Transfer {
+  final _actions = StreamController<String>();
+  final _stopped = Completer<StopReason>();
+
+  @override
+  late final String id;
+
+  @override
+  late final String input;
+
+  @override
   Stream<String> get actions => _actions.stream;
 
-  /// Ends when Android or the app stops the transfer. 3 seconds are left then.
-  Future<void> get stopped => _stopped.future;
+  @override
+  Future<StopReason> get stopped => _stopped.future;
 
-  /// Whether [stopped] has ended.
+  @override
   bool get isStopped => _stopped.isCompleted;
 
-  /// Changes the notification. It can be called often: about two changes a
-  /// second get through, and always the last one.
+  @override
   Future<void> show(TransferNotice notice) =>
-      _transfer.invokeMethod('show', notice._toJson());
+      _channel.invokeMethod('show', notice._toJson());
+
+  Future<void> start() async {
+    _channel.setMethodCallHandler(_hear);
+    final given = await _channel.invokeMapMethod<String, String>('ready');
+    id = given!['id']!;
+    input = given['input']!;
+  }
+
+  Future<void> finish(TransferResult result) => _channel.invokeMethod(
+    'finish',
+    {'status': result.status.name, 'notice': result.notice?._toJson()},
+  );
 
   Future<void> _hear(MethodCall call) async {
     switch (call.method) {
       case 'action':
         _actions.add(call.arguments as String);
       case 'stop' when !isStopped:
-        _stopped.complete();
+        _stopped.complete(StopReason.values.byName(call.arguments as String));
     }
   }
 }
@@ -41,21 +102,21 @@ class Transfer {
 /// Does the work of a transfer. Call it from the function given to
 /// [Purr.start].
 ///
-/// The transfer lasts as long as [body]. The notification goes away with it,
-/// and the one that [body] returns, if any, takes its place.
+/// The transfer lasts as long as [body], and its result says how it ended. An
+/// error counts as [TransferResult.failed]. After [Transfer.stopped] the result
+/// doesn't matter.
 Future<void> runTransfer(
-  Future<TransferNotice?> Function(Transfer transfer) body,
+  Future<TransferResult> Function(Transfer transfer) body,
 ) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  final transfer = Transfer._();
-  _transfer.setMethodCallHandler(transfer._hear);
-  TransferNotice? last;
+  final transfer = _ChannelTransfer();
+  var result = const TransferResult.failed();
   try {
-    transfer.input = (await _transfer.invokeMethod<String>('ready'))!;
-    last = await body(transfer);
+    await transfer.start();
+    result = await body(transfer);
   } finally {
     // Also after an error. Otherwise the task would run without doing anything.
-    await _transfer.invokeMethod<void>('finish', last?._toJson());
+    await transfer.finish(result);
   }
 }
