@@ -93,7 +93,7 @@ class TransferJob : JobService() {
             call: MethodCall,
         ): String {
             // Scheduling it again would stop the one that runs.
-            if (isScheduled(context)) return "alreadyRunning"
+            if (isScheduled(context) && !isHeldBack(context)) return "alreadyRunning"
             Notice.createChannel(context, call.argument<String>("channelName")!!)
             context.getSystemService(NotificationManager::class.java).cancel(Notice.FINISHED_ID)
             val network =
@@ -137,6 +137,17 @@ class TransferJob : JobService() {
             context.getSystemService(NotificationManager::class.java).cancel(Notice.FINISHED_ID)
             context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
             TransferStates.change(context, TransferStates.STOPPED, "app")
+        }
+
+        /**
+         * Android waits longer after every time that it has stopped the task. A person who is back
+         * in the app shouldn't wait, and a new task has no such past.
+         */
+        private fun isHeldBack(context: Context): Boolean {
+            val state = JSONObject(TransferStates.read(context, isScheduled = true) ?: return false)
+            return TransferRun.current == null &&
+                state.getString(TransferStates.STATUS) == TransferStates.WAITING &&
+                state.optString(TransferStates.REASON) == "system"
         }
 
         private fun isPaused(

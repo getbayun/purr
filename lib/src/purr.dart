@@ -45,6 +45,9 @@ abstract final class Purr {
   /// [id] is the app's own name for the transfer. There is one at a time for
   /// now, whatever its id.
   ///
+  /// Android waits longer after every time that it has stopped a transfer. One
+  /// that waits like that, with [StopReason.system], starts again at once.
+  ///
   /// [notice] is shown until the first [Transfer.show].
   static Future<StartResult> start(
     void Function() entryPoint, {

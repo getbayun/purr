@@ -11,6 +11,7 @@ import org.json.JSONObject
  */
 internal object TransferStates {
     const val STATUS = "status"
+    const val REASON = "reason"
     const val WAITING = "waiting"
     const val RUNNING = "running"
     const val PAUSED = "paused"
@@ -20,7 +21,6 @@ internal object TransferStates {
     private const val FILE = "com.getbayun.purr"
     private const val KEY = "state"
     private const val PROGRESS = "progress"
-    private const val REASON = "reason"
 
     private var last: JSONObject? = null
     private val listeners = mutableSetOf<(String) -> Unit>()
