@@ -60,7 +60,7 @@ Every text comes from your app, so it can be in any language.
 - When the network goes away, Android stops the task and calls your function again later. It has to go on from the files that are already there.
 - Every start of the task needs a notification, also after someone swiped it away. Some phones end the app when it is closed, and then the task starts again.
 
-iOS comes later. Since iOS 26 the system has [tasks of a similar kind](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) and shows their progress by itself.
+iOS comes later. Since iOS 26 the system has [tasks of a similar kind](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) and shows their progress by itself. The [roadmap](ROADMAP.md) shows the plans for every system.
 
 ## What it won't do
 
