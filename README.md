@@ -6,7 +6,7 @@
 
 Notifications with progress for downloads and uploads in Flutter, also when the app is closed.
 
-> **Status: a trial.** The smallest version works on a tablet with Android 17, and the API still changes. There is nothing to install yet.
+> **Status: an early version.** It works on a tablet with Android 17. We haven't tried other devices yet, and the API can still change.
 
 A cat purrs when all is well. A transfer in the background should be like that: you can check on it at a glance, and it doesn't ask for attention.
 
@@ -15,6 +15,14 @@ A cat purrs when all is well. A transfer in the background should be like that: 
 On Android 14 and newer, a long download that a person starts has to show a notification, and that notification belongs to the download. Packages that draw notifications usually post them on their own. Packages that download show one of their own, with few things to change. Together they give two notifications for one download.
 
 purr turns it around. It runs one long task with one notification, and the code that downloads is yours, in Dart. The task goes on when the app is closed.
+
+## Install
+
+```sh
+flutter pub add purr:^0.1.0-dev.1
+```
+
+It needs Android 14 or newer. On older versions `Purr.start` answers `StartResult.unsupported`, so an app for both needs another way there. The permissions are in the manifest of purr, but your app has to ask for `POST_NOTIFICATIONS`. Without it a transfer runs, but nobody sees its notification.
 
 ## How it looks in code
 
@@ -51,13 +59,14 @@ Systems differ in what they allow. `Purr.support()` says whether there are butto
 
 The [example](example) has the rest: buttons, several files at once and trying again.
 
-## Planned for Android
+## What the notification can do
 
 - a title, a text such as "12 of 40 pages", a progress bar and a short text in the status bar
 - a [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update) where the phone allows it, and an ordinary notification with a progress bar everywhere else
 - buttons such as Pause and Cancel that also work when the app is closed
-- states: running, paused with a reason, finished, failed
-- a notification that someone swiped away doesn't come back while the task runs
+- a last notification, for example after a pause or when everything is ready
+- a `link` that `Purr.taps` hands to your app, so that a tap opens the right place
+- when someone swipes it away, it doesn't come back while the task runs
 
 Every text comes from your app, so it can be in any language.
 
