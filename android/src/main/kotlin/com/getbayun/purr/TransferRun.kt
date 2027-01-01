@@ -2,6 +2,7 @@
 
 package com.getbayun.purr
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.Context
 import android.os.Handler
@@ -156,6 +157,8 @@ internal class TransferRun(
         private const val TIME_BETWEEN_MS = 500L
         private const val TIME_TO_STOP_MS = 3000L
 
+        // Its context is the one of the whole app, and it goes away with the transfer.
+        @SuppressLint("StaticFieldLeak")
         var current: TransferRun? = null
             private set
     }
