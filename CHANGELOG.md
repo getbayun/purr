@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A transfer also runs when the app uses a VPN. Before, it waited for ever.
+- `Purr.start` starts a waiting transfer again when `isWifiOnly` has changed.
 - `Transfer.networkChanges` says when the transfer goes on over another network.
 
 ## 0.1.0-dev.1

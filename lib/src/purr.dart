@@ -50,7 +50,8 @@ abstract final class Purr {
   /// now, whatever its id.
   ///
   /// Android waits longer after every time that it has stopped a transfer. One
-  /// that waits like that, with [StopReason.system], starts again at once.
+  /// that waits like that, with [StopReason.system], starts again at once. So
+  /// does one that waits for a network, when [isWifiOnly] has changed.
   ///
   /// [notice] is shown until the first [Transfer.show].
   static Future<StartResult> start(

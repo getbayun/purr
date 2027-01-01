@@ -104,17 +104,13 @@ class TransferJob : JobService() {
             context: Context,
             call: MethodCall,
         ): String {
+            val network = network(call.argument<Boolean>("isWifiOnly")!!)
             // Scheduling it again would stop the one that runs.
-            if (isScheduled(context) && !isHeldBack(context)) return "alreadyRunning"
+            if (isScheduled(context) && !isHeldBack(context) && !waitsForAnother(context, network)) {
+                return "alreadyRunning"
+            }
             Notice.createChannel(context, call.argument<String>("channelName")!!)
             context.getSystemService(NotificationManager::class.java).cancel(Notice.FINISHED_ID)
-            val network =
-                NetworkRequest
-                    .Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .apply {
-                        if (call.argument<Boolean>("isWifiOnly")!!) addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                    }.build()
             val job =
                 JobInfo
                     .Builder(JOB_ID, ComponentName(context, TransferJob::class.java))
@@ -161,6 +157,30 @@ class TransferJob : JobService() {
                 state.getString(TransferStates.STATUS) == TransferStates.WAITING &&
                 state.optString(TransferStates.REASON) == "system"
         }
+
+        /** For example one from before a change of the settings or an update of the app. */
+        private fun waitsForAnother(
+            context: Context,
+            network: NetworkRequest,
+        ): Boolean {
+            val before = scheduled(context)?.requiredNetwork ?: return false
+            val isSame =
+                before.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ==
+                    network.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    before.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) ==
+                    network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            return TransferRun.current == null && !isSame
+        }
+
+        private fun network(isWifiOnly: Boolean): NetworkRequest =
+            NetworkRequest
+                .Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                // Android gives the task the network that the app uses. With a VPN that is the VPN, and
+                // a request without this line would never accept it.
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .apply { if (isWifiOnly) addTransportType(NetworkCapabilities.TRANSPORT_WIFI) }
+                .build()
 
         private fun isPaused(
             context: Context,
