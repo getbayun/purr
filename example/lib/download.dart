@@ -14,8 +14,8 @@ const _atOnce = 3;
 TransferNotice notice(int done) => TransferNotice(
   title: 'A made-up book',
   text: '$done of $pages pages',
-  shortText: '$done/$pages',
   progress: done / pages,
+  android: AndroidNotice(shortText: '$done/$pages'),
   actions: const [
     TransferAction('pause', 'Pause'),
     TransferAction('cancel', 'Cancel'),
@@ -26,7 +26,7 @@ TransferNotice notice(int done) => TransferNotice(
 @pragma('vm:entry-point')
 void download() => unawaited(runTransfer(_download));
 
-Future<TransferNotice?> _download(Transfer transfer) async {
+Future<TransferResult> _download(Transfer transfer) async {
   final input = jsonDecode(transfer.input) as Map<String, Object?>;
   final server = Uri.parse(input['server']! as String);
   final folder = Directory(input['folder']! as String);
@@ -55,7 +55,7 @@ Future<TransferNotice?> _download(Transfer transfer) async {
     client.close(force: true);
   }
 
-  unawaited(transfer.stopped.then((_) => end('stop')));
+  unawaited(transfer.stopped.then((reason) => end('stop-${reason.name}')));
   final presses = transfer.actions.listen((action) {
     if (pressed != null) return;
     pressed = action;
@@ -90,8 +90,13 @@ Future<TransferNotice?> _download(Transfer transfer) async {
   await Future.wait([for (var i = 0; i < _atOnce; i++) work()]);
   await presses.cancel();
   client.close();
-  if (pressed == 'cancel') await folder.delete(recursive: true);
-  if (isOver()) return null;
+  if (pressed == 'cancel') {
+    await folder.delete(recursive: true);
+    return const TransferResult.cancelled();
+  }
+  if (isOver()) return const TransferResult.paused();
   write('ready');
-  return const TransferNotice(title: 'A made-up book', text: 'Ready to read');
+  return const TransferResult.finished(
+    TransferNotice(title: 'A made-up book', text: 'Ready to read'),
+  );
 }

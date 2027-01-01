@@ -6,7 +6,7 @@
 
 Notifications with progress for downloads and uploads in Flutter, also when the app is closed.
 
-> **Status: a trial.** The smallest version works in tests, and is being checked on real devices. There is nothing to install yet.
+> **Status: a trial.** The smallest version works on a tablet with Android 17, and the API still changes. There is nothing to install yet.
 
 A cat purrs when all is well. A transfer in the background should be like that: you can check on it at a glance, and it doesn't ask for attention.
 
@@ -22,7 +22,8 @@ purr turns it around. It runs one long task with one notification, and the code 
 @pragma('vm:entry-point')
 void download() => runTransfer((transfer) async {
   for (var page = 1; page <= 40; page++) {
-    if (transfer.isStopped) return null;
+    // Android calls this function again later.
+    if (transfer.isStopped) return const TransferResult.paused();
     await fetchPage(page); // yours
     await transfer.show(TransferNotice(
       title: 'A book',
@@ -30,15 +31,23 @@ void download() => runTransfer((transfer) async {
       progress: page / 40,
     ));
   }
-  return const TransferNotice(title: 'A book', text: 'Ready');
+  return const TransferResult.finished(
+    TransferNotice(title: 'A book', text: 'Ready'),
+  );
 });
 
 await Purr.start(
   download,
+  id: 'a-book',
   notice: const TransferNotice(title: 'A book'),
-  channelName: 'Downloads',
+  android: const AndroidOptions(channelName: 'Downloads'),
 );
+
+// On the screen of the app, also after it was closed and opened again.
+Purr.states.listen((state) => print('${state.status} ${state.progress}'));
 ```
+
+Systems differ in what they allow. `Purr.support()` says whether there are buttons, whether a transfer survives closing the app, and whether it goes on by itself.
 
 The [example](example) has the rest: buttons, several files at once and trying again.
 

@@ -22,13 +22,13 @@ import io.flutter.view.FlutterCallbackInformation
 internal class TransferRun(
     private val context: Context,
     show: (Notification) -> Unit,
-    private val end: (Notification?) -> Unit,
+    private val end: (String, Notification?) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     val updates = NoticeUpdates(context, handler, show)
     private var engine: FlutterEngine? = null
     private var channel: MethodChannel? = null
-    private var input = ""
+    private var given = emptyMap<String, String>()
 
     /** What came before Dart was ready to listen. */
     private val waiting = mutableListOf<Pair<String, String?>>()
@@ -39,19 +39,19 @@ internal class TransferRun(
 
     fun start(
         entryPoint: Long,
-        input: String,
+        given: Map<String, String>,
     ) {
         // One that is still stopping would download the same files.
         current?.destroy()
         current = this
-        this.input = input
+        this.given = given
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(context)
         loader.ensureInitializationComplete(context, null)
         val callback = FlutterCallbackInformation.lookupCallbackInformation(entryPoint)
         if (callback == null) {
             Log.e(TAG, "The function of the transfer isn't there. Was the app updated?")
-            finish(null)
+            finish(TransferStates.FAILED, null)
             return
         }
         val engine = FlutterEngine(context)
@@ -66,10 +66,10 @@ internal class TransferRun(
     }
 
     /** The system or the app stopped the task. Dart gets a moment to close its files. */
-    fun stop() {
+    fun stop(reason: String) {
         isStopped = true
         handler.removeCallbacksAndMessages(null)
-        tell("stop", null)
+        tell("stop", reason)
         handler.postDelayed(::destroy, TIME_TO_STOP_MS)
     }
 
@@ -87,7 +87,7 @@ internal class TransferRun(
         when (call.method) {
             "ready" -> {
                 isReady = true
-                result.success(input)
+                result.success(given)
                 waiting.forEach { (method, argument) -> channel?.invokeMethod(method, argument) }
                 waiting.clear()
             }
@@ -99,7 +99,7 @@ internal class TransferRun(
 
             "finish" -> {
                 result.success(null)
-                finish(call.arguments as String?)
+                finish(call.argument<String>("status")!!, call.argument<String>("notice"))
             }
 
             else -> {
@@ -108,10 +108,13 @@ internal class TransferRun(
         }
     }
 
-    private fun finish(last: String?) {
+    private fun finish(
+        status: String,
+        last: String?,
+    ) {
         val wasStopped = isStopped
         destroy()
-        if (!wasStopped) end(last?.let { Notice.build(context, it, isRunning = false) })
+        if (!wasStopped) end(status, last?.let { Notice.build(context, it, isRunning = false) })
     }
 
     private fun tell(

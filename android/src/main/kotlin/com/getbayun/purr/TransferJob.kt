@@ -31,19 +31,35 @@ class TransferJob : JobService() {
             TransferRun(
                 applicationContext,
                 show = { show(params, it) },
-                end = { last -> finish(params, last) },
+                end = { status, last -> finish(params, status, last) },
             )
         this.run = run
         // Android wants it within 10 seconds, so it doesn't wait for Dart.
         show(params, Notice.build(this, notice))
-        run.start(params.extras.getLong(ENTRY_POINT), params.extras.getString(INPUT)!!)
+        TransferStates.change(this, TransferStates.RUNNING)
+        run.start(
+            params.extras.getLong(ENTRY_POINT),
+            listOf(ID, INPUT).associateWith { params.extras.getString(it)!! },
+        )
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        run?.stop()
+        val reason =
+            when (params.stopReason) {
+                JobParameters.STOP_REASON_CANCELLED_BY_APP -> "app"
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY -> "network"
+                JobParameters.STOP_REASON_USER -> "unknown"
+                else -> "system"
+            }
+        run?.stop(reason)
         run = null
-        return params.stopReason != JobParameters.STOP_REASON_CANCELLED_BY_APP
+        val comesBack = reason == "network" || reason == "system"
+        // The app's own stop is there already, and a new transfer can be there too.
+        if (reason != "app") {
+            TransferStates.change(this, if (comesBack) TransferStates.WAITING else TransferStates.STOPPED, reason)
+        }
+        return comesBack
     }
 
     private fun show(
@@ -53,9 +69,11 @@ class TransferJob : JobService() {
 
     private fun finish(
         params: JobParameters,
+        status: String,
         last: Notification?,
     ) {
         run = null
+        TransferStates.change(this, status)
         jobFinished(params, false)
         // Another id, because the system removes the first one together with the task.
         if (last != null) getSystemService(NotificationManager::class.java).notify(Notice.FINISHED_ID, last)
@@ -63,7 +81,9 @@ class TransferJob : JobService() {
 
     companion object {
         private const val JOB_ID = 0x70757272
+        private const val TIME_TO_COME_BACK_MS = 10_000L
         private const val ENTRY_POINT = "entryPoint"
+        private const val ID = "id"
         private const val INPUT = "input"
         private const val NOTICE = "notice"
 
@@ -87,20 +107,35 @@ class TransferJob : JobService() {
                     .Builder(JOB_ID, ComponentName(context, TransferJob::class.java))
                     .setUserInitiated(true)
                     .setRequiredNetwork(network)
+                    // The shortest that Android allows. Some phones end the process each time the app
+                    // is closed, and the usual wait doubles with every one of them.
+                    .setBackoffCriteria(TIME_TO_COME_BACK_MS, JobInfo.BACKOFF_POLICY_LINEAR)
                     .setExtras(
                         PersistableBundle().apply {
                             putLong(ENTRY_POINT, call.argument<Number>(ENTRY_POINT)!!.toLong())
+                            putString(ID, call.argument<String>(ID)!!)
                             putString(INPUT, call.argument<String>(INPUT)!!)
                             putString(NOTICE, call.argument<String>(NOTICE)!!)
                         },
                     ).build()
             val result = context.getSystemService(JobScheduler::class.java).schedule(job)
-            return if (result == JobScheduler.RESULT_SUCCESS) "started" else "refused"
+            val isStarted = result == JobScheduler.RESULT_SUCCESS
+            if (isStarted) TransferStates.start(context, call.argument<String>(ID)!!)
+            return if (isStarted) "started" else "refused"
         }
 
-        fun isScheduled(context: Context): Boolean =
-            context.getSystemService(JobScheduler::class.java).getPendingJob(JOB_ID) != null
+        fun isScheduled(context: Context): Boolean = scheduled(context) != null
 
-        fun stop(context: Context) = context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
+        fun stop(
+            context: Context,
+            id: String,
+        ) {
+            if (scheduled(context)?.extras?.getString(ID) != id) return
+            context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
+            TransferStates.change(context, TransferStates.STOPPED, "app")
+        }
+
+        private fun scheduled(context: Context): JobInfo? =
+            context.getSystemService(JobScheduler::class.java).getPendingJob(JOB_ID)
     }
 }
