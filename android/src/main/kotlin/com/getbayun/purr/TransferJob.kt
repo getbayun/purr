@@ -81,6 +81,7 @@ class TransferJob : JobService() {
 
     companion object {
         private const val JOB_ID = 0x70757272
+        private const val TIME_TO_COME_BACK_MS = 10_000L
         private const val ENTRY_POINT = "entryPoint"
         private const val ID = "id"
         private const val INPUT = "input"
@@ -108,7 +109,7 @@ class TransferJob : JobService() {
                     .setRequiredNetwork(network)
                     // The shortest that Android allows. Some phones end the process each time the app
                     // is closed, and the usual wait doubles with every one of them.
-                    .setBackoffCriteria(JobInfo.MIN_BACKOFF_MILLIS, JobInfo.BACKOFF_POLICY_LINEAR)
+                    .setBackoffCriteria(TIME_TO_COME_BACK_MS, JobInfo.BACKOFF_POLICY_LINEAR)
                     .setExtras(
                         PersistableBundle().apply {
                             putLong(ENTRY_POINT, call.argument<Number>(ENTRY_POINT)!!.toLong())
