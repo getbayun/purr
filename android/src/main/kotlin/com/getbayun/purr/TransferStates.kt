@@ -10,14 +10,15 @@ import org.json.JSONObject
  * The names are those of `TransferStatus` and `StopReason` in Dart.
  */
 internal object TransferStates {
+    const val STATUS = "status"
     const val WAITING = "waiting"
     const val RUNNING = "running"
+    const val PAUSED = "paused"
     const val FAILED = "failed"
     const val STOPPED = "stopped"
 
     private const val FILE = "com.getbayun.purr"
     private const val KEY = "state"
-    private const val STATUS = "status"
     private const val PROGRESS = "progress"
     private const val REASON = "reason"
 

@@ -77,7 +77,8 @@ abstract final class Purr {
 
   /// Stops the transfer [id], which hears of it in [Transfer.stopped].
   ///
-  /// Completes when it has ended, so its files can be deleted then.
+  /// Completes when it has ended, so its files can be deleted then. Ends also a
+  /// paused one, and takes its notification away.
   static Future<void> stop(String id) => _ask<void>('stop', id);
 
   /// The last transfer, also one that ended while the app was closed. `null`

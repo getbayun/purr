@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodCall
+import org.json.JSONObject
 
 /**
  * The one long task, which owns the one notification. Android starts it again with the same
@@ -130,9 +131,20 @@ class TransferJob : JobService() {
             context: Context,
             id: String,
         ) {
-            if (scheduled(context)?.extras?.getString(ID) != id) return
+            val isScheduled = scheduled(context)?.extras?.getString(ID) == id
+            if (!isScheduled && !isPaused(context, id)) return
+            // What a paused one has left.
+            context.getSystemService(NotificationManager::class.java).cancel(Notice.FINISHED_ID)
             context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
             TransferStates.change(context, TransferStates.STOPPED, "app")
+        }
+
+        private fun isPaused(
+            context: Context,
+            id: String,
+        ): Boolean {
+            val state = JSONObject(TransferStates.read(context, isScheduled = false) ?: return false)
+            return state.getString(ID) == id && state.getString(TransferStates.STATUS) == TransferStates.PAUSED
         }
 
         private fun scheduled(context: Context): JobInfo? =

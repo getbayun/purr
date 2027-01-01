@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A tap on the notification can open a place in the app, with a `link`.
+- `Purr.stop` also ends a paused transfer and takes its notification away.
 - The work says how it ended: finished, paused, failed or cancelled.
 - The app can follow the state and the progress, also of a transfer that ended while it was closed.
 - A transfer has an id, and hears why it has to stop.

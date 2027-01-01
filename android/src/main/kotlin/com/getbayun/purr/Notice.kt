@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import org.json.JSONObject
 
@@ -44,7 +45,7 @@ internal object Notice {
                 .setSmallIcon(icon(context, notice.optString("icon"), isRunning))
                 .setContentTitle(notice.getString("title"))
                 .setContentText(notice.optString("text"))
-                .setContentIntent(openApp(context))
+                .setContentIntent(openApp(context, notice.optString("link")))
                 .setOnlyAlertOnce(true)
                 .setShowWhen(!isRunning)
                 .setAutoCancel(!isRunning)
@@ -99,8 +100,13 @@ internal object Notice {
         }
     }
 
-    private fun openApp(context: Context): PendingIntent? {
+    private fun openApp(
+        context: Context,
+        link: String,
+    ): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        // Flutter reads the data of the intent that opens its activity.
+        if (link.isNotEmpty()) intent.setAction(Intent.ACTION_VIEW).data = Uri.parse(link)
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
