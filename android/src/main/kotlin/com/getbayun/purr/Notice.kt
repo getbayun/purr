@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
 import org.json.JSONObject
 
@@ -38,6 +37,7 @@ internal object Notice {
         context: Context,
         json: String,
         isRunning: Boolean = true,
+        isPaused: Boolean = false,
     ): Notification {
         val notice = JSONObject(json)
         val builder =
@@ -48,7 +48,8 @@ internal object Notice {
                 .setContentIntent(openApp(context, notice.optString("link")))
                 .setOnlyAlertOnce(true)
                 .setShowWhen(!isRunning)
-                .setAutoCancel(!isRunning)
+                // A paused one isn't done, so it stays also after a tap.
+                .setAutoCancel(!isRunning && !isPaused)
         if (isRunning) addProgress(context, builder, notice)
         return builder.build()
     }
@@ -105,9 +106,10 @@ internal object Notice {
         link: String,
     ): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        // Flutter reads the data of the intent that opens its activity.
-        if (link.isNotEmpty()) intent.setAction(Intent.ACTION_VIEW).data = Uri.parse(link)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        // With the action of the launcher, Android would only bring the app back as it was.
+        if (link.isNotEmpty()) intent.setAction(Intent.ACTION_VIEW).putExtra(NoticeTaps.LINK, link)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getActivity(context, 0, intent, flags)
     }
 
     private fun tell(

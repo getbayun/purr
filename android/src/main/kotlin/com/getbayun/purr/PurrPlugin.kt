@@ -5,17 +5,23 @@ package com.getbayun.purr
 import android.content.Context
 import android.os.Build
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /** Answers the app. The transfer itself talks to [TransferRun]. */
-class PurrPlugin :
-    FlutterPlugin,
+class PurrPlugin private constructor(
+    private val noticeTaps: NoticeTaps,
+) : FlutterPlugin,
+    ActivityAware by noticeTaps,
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler {
+    constructor() : this(NoticeTaps())
+
     private var channel: MethodChannel? = null
     private var states: EventChannel? = null
+    private var taps: EventChannel? = null
     private var listener: ((String) -> Unit)? = null
     private lateinit var context: Context
 
@@ -23,6 +29,7 @@ class PurrPlugin :
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "com.getbayun.purr/app").also { it.setMethodCallHandler(this) }
         states = EventChannel(binding.binaryMessenger, "com.getbayun.purr/states").also { it.setStreamHandler(this) }
+        taps = EventChannel(binding.binaryMessenger, "com.getbayun.purr/taps").also { it.setStreamHandler(noticeTaps) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -30,6 +37,8 @@ class PurrPlugin :
         channel = null
         states?.setStreamHandler(null)
         states = null
+        taps?.setStreamHandler(null)
+        taps = null
         onCancel(null)
     }
 

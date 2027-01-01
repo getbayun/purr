@@ -44,9 +44,9 @@ class TransferNotice {
   /// most.
   final List<TransferAction> actions;
 
-  /// The place in the app that a tap opens, such as `/downloads`. Flutter hands
-  /// it to the router of the app like any other deep link, also when the tap
-  /// starts the app. Without it the app opens where it was.
+  /// What a tap is about, such as `/downloads`. The app gets it from
+  /// [Purr.taps] and opens the right place. Without it the app opens where it
+  /// was.
   final Uri? link;
 
   /// What only Android has.

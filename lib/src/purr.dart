@@ -34,6 +34,10 @@ abstract final class Purr {
     'com.getbayun.purr/states',
   ).receiveBroadcastStream();
 
+  static final Stream<Object?> _taps = const EventChannel(
+    'com.getbayun.purr/taps',
+  ).receiveBroadcastStream();
+
   /// Starts [entryPoint] in the background.
   ///
   /// It has to be a function at the top level with
@@ -102,6 +106,17 @@ abstract final class Purr {
     final now = await state();
     if (now != null && !listener.isClosed) listener.add(now);
   }, isBroadcast: true);
+
+  /// The [TransferNotice.link] of every notification that someone taps, also of
+  /// the one that started the app. Listen to it in one place.
+  static Stream<Uri> get taps => Stream.multi((listener) async {
+    if (!(await support()).isSupported || listener.isClosed) return;
+    final taps = _taps.listen(
+      (link) => listener.add(Uri.parse(link! as String)),
+      onError: listener.addError,
+    );
+    listener.onCancel = taps.cancel;
+  });
 
   /// What this system can do.
   static Future<TransferSupport> support() async {

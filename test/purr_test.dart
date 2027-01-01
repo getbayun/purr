@@ -138,6 +138,18 @@ void main() {
     });
   });
 
+  test('taps tell the link of the notification', () async {
+    messenger
+      ..setMockMethodCallHandler(app, (_) async => {'isSupported': true})
+      ..setMockStreamHandler(
+        const EventChannel('com.getbayun.purr/taps'),
+        MockStreamHandler.inline(
+          onListen: (_, events) => events.success('/downloads'),
+        ),
+      );
+    expect(await Purr.taps.first, Uri(path: '/downloads'));
+  });
+
   group('runTransfer', () {
     late List<MethodCall> calls;
     setUp(() {
