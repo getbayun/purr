@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `Transfer.networkChanges` says when the transfer goes on over another network.
+
 ## 0.1.0-dev.1
 
 An early version to try out. The API can still change.

@@ -63,6 +63,11 @@ class TransferJob : JobService() {
         return comesBack
     }
 
+    /** The task goes on, but connections of the network before are often dead without an error. */
+    override fun onNetworkChanged(params: JobParameters) {
+        run?.changeNetwork()
+    }
+
     private fun show(
         params: JobParameters,
         notification: Notification,

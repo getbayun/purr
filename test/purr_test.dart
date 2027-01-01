@@ -18,7 +18,7 @@ void main() {
   const android = AndroidOptions(channelName: 'Downloads');
 
   /// What Android does when it tells the transfer something.
-  Future<void> tell(String method, String argument) =>
+  Future<void> tell(String method, [String? argument]) =>
       messenger.handlePlatformMessage(
         transferChannel.name,
         transferChannel.codec.encodeMethodCall(MethodCall(method, argument)),
@@ -181,6 +181,16 @@ void main() {
       );
       expect(calls.last.method, 'finish');
       expect(calls.last.arguments, {'status': 'failed', 'notice': null});
+    });
+
+    test('hears about another network', () async {
+      await runTransfer((transfer) async {
+        final change = transfer.networkChanges.first;
+        await tell('network');
+        await change;
+        expect(transfer.isStopped, false);
+        return const TransferResult.finished();
+      });
     });
 
     test('hears buttons and the end', () async {
