@@ -20,9 +20,11 @@ The same goes for AI tools. You are responsible for what you submit.
 flutter pub get
 dart format .
 flutter analyze
+flutter test
+.github/lint-kotlin.sh
 ```
 
-CI treats warnings as errors. It also runs [typos](https://github.com/crate-ci/typos) (spelling) and [zizmor](https://github.com/zizmorcore/zizmor) (workflow security). The Kotlin code will come with ktlint, detekt, Android Lint and tests.
+CI treats warnings as errors. It also runs Android Lint, [typos](https://github.com/crate-ci/typos) (spelling) and [zizmor](https://github.com/zizmorcore/zizmor) (workflow security). `lint-kotlin.sh` runs [ktlint](https://github.com/pinterest/ktlint) and [detekt](https://github.com/detekt/detekt). The Kotlin code has no tests yet, so try changes of it on a device.
 
 Every bug fix comes with a test that fails without it. Say in the pull request on which device and version of Android you tried the change.
 
