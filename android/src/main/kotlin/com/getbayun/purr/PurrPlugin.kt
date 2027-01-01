@@ -45,7 +45,8 @@ class PurrPlugin :
 
             "stop" -> {
                 TransferJob.stop(context)
-                result.success(true)
+                val run = TransferRun.current
+                if (run == null) result.success(true) else run.whenGone { result.success(true) }
             }
 
             else -> {

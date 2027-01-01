@@ -7,7 +7,6 @@ import android.app.Notification
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -22,10 +21,11 @@ import io.flutter.view.FlutterCallbackInformation
  */
 internal class TransferRun(
     private val context: Context,
-    private val show: (Notification) -> Unit,
+    show: (Notification) -> Unit,
     private val end: (Notification?) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
+    val updates = NoticeUpdates(context, handler, show)
     private var engine: FlutterEngine? = null
     private var channel: MethodChannel? = null
     private var input = ""
@@ -34,10 +34,8 @@ internal class TransferRun(
     private val waiting = mutableListOf<Pair<String, String?>>()
     private var isReady = false
     private var isStopped = false
-    private var isDismissed = false
 
-    private var nextNotice: String? = null
-    private var shownAt = 0L
+    private val whenGone = mutableListOf<() -> Unit>()
 
     fun start(
         entryPoint: Long,
@@ -77,9 +75,9 @@ internal class TransferRun(
 
     fun press(action: String) = tell("action", action)
 
-    /** The task goes on, but what someone swiped away doesn't come back. */
-    fun dismiss() {
-        isDismissed = true
+    /** Calls [then] once the function of the app ended or ran out of time. */
+    fun whenGone(then: () -> Unit) {
+        whenGone += then
     }
 
     private fun answer(
@@ -95,7 +93,7 @@ internal class TransferRun(
             }
 
             "show" -> {
-                showSoon(call.arguments as String)
+                if (!isStopped) updates.showSoon(call.arguments as String)
                 result.success(null)
             }
 
@@ -109,24 +107,6 @@ internal class TransferRun(
             }
         }
     }
-
-    /** Android drops updates that come too often, and the last one must not be lost. */
-    private fun showSoon(notice: String) {
-        val isPlanned = nextNotice != null
-        nextNotice = notice
-        val wait = shownAt + TIME_BETWEEN_MS - SystemClock.elapsedRealtime()
-        if (!isPlanned) handler.postDelayed(showNow, maxOf(0, wait))
-    }
-
-    private val showNow =
-        Runnable {
-            val notice = nextNotice
-            nextNotice = null
-            if (notice != null && !isStopped && !isDismissed) {
-                shownAt = SystemClock.elapsedRealtime()
-                show(Notice.build(context, notice))
-            }
-        }
 
     private fun finish(last: String?) {
         val wasStopped = isStopped
@@ -150,11 +130,12 @@ internal class TransferRun(
         engine?.let { handler.post(it::destroy) }
         engine = null
         if (current === this) current = null
+        whenGone.forEach { it() }
+        whenGone.clear()
     }
 
     companion object {
         private const val TAG = "purr"
-        private const val TIME_BETWEEN_MS = 500L
         private const val TIME_TO_STOP_MS = 3000L
 
         // Its context is the one of the whole app, and it goes away with the transfer.

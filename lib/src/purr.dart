@@ -64,6 +64,8 @@ abstract final class Purr {
   static Future<bool> isRunning() => _ask('isRunning');
 
   /// Stops the transfer, which gets [Transfer.stopped] and 3 seconds.
+  ///
+  /// Completes when it has ended, so its files can be deleted then.
   static Future<void> stop() => _ask('stop');
 
   static Future<bool> _ask(String method) async {

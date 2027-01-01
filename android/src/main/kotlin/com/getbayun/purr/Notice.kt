@@ -124,7 +124,7 @@ class NoticeReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val what = intent.getStringExtra(WHAT) ?: return
-        if (what == DISMISS) TransferRun.current?.dismiss() else TransferRun.current?.press(what)
+        if (what == DISMISS) TransferRun.current?.updates?.dismiss() else TransferRun.current?.press(what)
     }
 
     companion object {

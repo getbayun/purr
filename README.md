@@ -48,7 +48,7 @@ The [example](example) has the rest: buttons, several files at once and trying a
 - a [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update) where the phone allows it, and an ordinary notification with a progress bar everywhere else
 - buttons such as Pause and Cancel that also work when the app is closed
 - states: running, paused with a reason, finished, failed
-- a notification that someone swiped away doesn't come back
+- a notification that someone swiped away doesn't come back while the task runs
 
 Every text comes from your app, so it can be in any language.
 
@@ -58,6 +58,7 @@ Every text comes from your app, so it can be in any language.
 - One transfer at a time. Your function can download as many files as it wants.
 - It has to start while the app is on the screen. That is a rule of Android.
 - When the network goes away, Android stops the task and calls your function again later. It has to go on from the files that are already there.
+- Every start of the task needs a notification, also after someone swiped it away. Some phones end the app when it is closed, and then the task starts again.
 
 iOS comes later. Since iOS 26 the system has [tasks of a similar kind](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) and shows their progress by itself.
 
