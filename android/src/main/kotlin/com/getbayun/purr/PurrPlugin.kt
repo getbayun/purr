@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -41,6 +42,15 @@ class PurrPlugin private constructor(
         taps = null
         onCancel(null)
     }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        noticeTaps.onAttachedToActivity(binding)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        // The listeners that Flutter has for this are never called.
+        binding.activity.registerActivityLifecycleCallbacks(AppReturns)
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
 
     override fun onListen(
         arguments: Any?,

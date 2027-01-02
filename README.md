@@ -24,6 +24,8 @@ flutter pub add purr:^0.1.0-dev.2
 
 It needs Android 14 or newer. On older versions `Purr.start` answers `StartResult.unsupported`, so an app for both needs another way there. The permissions are in the manifest of purr, but your app has to ask for `POST_NOTIFICATIONS`. Without it a transfer runs, but nobody sees its notification.
 
+While a transfer runs, purr also has a foreground service of the type `dataSync`, because some phones end an app without one as soon as it is closed. Google Play asks you to [declare such a service](https://support.google.com/googleplay/android-developer/answer/13392821). If you don't want it, take `com.getbayun.purr.TransferGuard` and its two permissions out of your manifest with `tools:node="remove"`.
+
 ## How it looks in code
 
 ```dart
@@ -76,7 +78,8 @@ Every text comes from your app, so it can be in any language.
 - One transfer at a time. Your function can download as many files as it wants.
 - It has to start while the app is on the screen. That is a rule of Android.
 - When the network goes away, Android stops the task and calls your function again later. It has to go on from the files that are already there.
-- Every start of the task needs a notification, also after someone swiped it away. Some phones end the app when it is closed, and then the task starts again.
+- Every start of the task needs a notification, also after someone swiped it away.
+- Android allows the foreground service for 6 hours a day, and starts it only while the app is on the screen. Without it the transfer goes on, but on some phones closing the app can stop it until the app is opened again.
 
 iOS comes later. Since iOS 26 the system has [tasks of a similar kind](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) and shows their progress by itself. The [roadmap](ROADMAP.md) shows the plans for every system.
 

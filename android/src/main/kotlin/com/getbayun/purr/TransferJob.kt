@@ -40,6 +40,7 @@ class TransferJob : JobService() {
         network = params.network
         // Android wants it within 10 seconds, so it doesn't wait for Dart.
         show(params, Notice.build(this, notice))
+        TransferGuard.start(this)
         TransferStates.change(this, TransferStates.RUNNING)
         run.start(
             params.extras.getLong(ENTRY_POINT),
@@ -58,6 +59,7 @@ class TransferJob : JobService() {
             }
         run?.stop(reason)
         run = null
+        TransferGuard.stop(this)
         val comesBack = reason == "network" || reason == "system"
         // The app's own stop is there already, and a new transfer can be there too.
         if (reason != "app") {
@@ -78,7 +80,10 @@ class TransferJob : JobService() {
     private fun show(
         params: JobParameters,
         notification: Notification,
-    ) = setNotification(params, Notice.RUNNING_ID, notification, JOB_END_NOTIFICATION_POLICY_REMOVE)
+    ) {
+        TransferGuard.notification = notification
+        setNotification(params, Notice.RUNNING_ID, notification, JOB_END_NOTIFICATION_POLICY_REMOVE)
+    }
 
     private fun finish(
         params: JobParameters,
@@ -86,6 +91,7 @@ class TransferJob : JobService() {
         last: Notification?,
     ) {
         run = null
+        TransferGuard.stop(this)
         TransferStates.change(this, status)
         jobFinished(params, false)
         // Another id, because the system removes the first one together with the task.

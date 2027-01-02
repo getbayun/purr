@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Closing the app on HyperOS doesn't stop a transfer any more. A foreground service keeps the app running while the transfer does. It needs two more permissions, which Android grants without asking.
+
 ## 0.1.0-dev.2
 
 - A transfer also runs when the app uses a VPN. Before, it waited for ever.
