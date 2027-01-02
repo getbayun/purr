@@ -46,7 +46,8 @@ class PurrPlugin private constructor(
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         noticeTaps.onAttachedToActivity(binding)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
-        binding.addOnWindowFocusChangedListener { isBack -> if (isBack) TransferGuard.start(context) }
+        // The listeners that Flutter has for this are never called.
+        binding.activity.registerActivityLifecycleCallbacks(AppReturns)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
