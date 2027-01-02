@@ -1,6 +1,6 @@
 name: purr
 description: Long downloads and uploads in Dart that go on when the app is closed, with one notification for their progress, as a Live Update where Android supports it.
-version: 0.1.0-dev.1
+version: 0.1.0-dev.2
 repository: https://github.com/getbayun/purr
 issue_tracker: https://github.com/getbayun/purr/issues
 topics:
