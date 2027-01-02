@@ -39,9 +39,8 @@ class TransferJob : JobService() {
         this.run = run
         network = params.network
         // Android wants it within 10 seconds, so it doesn't wait for Dart.
-        val first = Notice.build(this, notice)
-        show(params, first)
-        TransferGuard.start(this, first)
+        show(params, Notice.build(this, notice))
+        TransferGuard.start(this)
         TransferStates.change(this, TransferStates.RUNNING)
         run.start(
             params.extras.getLong(ENTRY_POINT),
@@ -81,7 +80,10 @@ class TransferJob : JobService() {
     private fun show(
         params: JobParameters,
         notification: Notification,
-    ) = setNotification(params, Notice.RUNNING_ID, notification, JOB_END_NOTIFICATION_POLICY_REMOVE)
+    ) {
+        TransferGuard.notification = notification
+        setNotification(params, Notice.RUNNING_ID, notification, JOB_END_NOTIFICATION_POLICY_REMOVE)
+    }
 
     private fun finish(
         params: JobParameters,
