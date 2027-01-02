@@ -27,7 +27,10 @@ class TransferGuard : Service() {
     ): Int {
         val notification = notification
         if (notification == null) {
-            stopSelf()
+            // The process died, and Android brought it back with this service. That also makes it look
+            // at the transfer, which then starts the guard again.
+            Log.i(TAG, "The guard is back without a transfer.")
+            if (!TransferJob.isScheduled(this)) stopSelf()
             return START_NOT_STICKY
         }
         try {
@@ -38,7 +41,7 @@ class TransferGuard : Service() {
             Log.w(TAG, "No guard for this transfer.", e)
             stopSelf()
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     /** The transfer itself has no such limit. */
